@@ -53,6 +53,18 @@ static void usage(FILE *f) {
           f);
 }
 
+// termux-usb -e exits 0 whatever its command returned, so nt reads the real
+// exit code from the file named by NANOTERM_STATUS.
+static int finish(int code) {
+    const char *status = getenv("NANOTERM_STATUS");
+    FILE *f = status && *status ? fopen(status, "w") : NULL;
+    if (f) {
+        fprintf(f, "%d\n", code);
+        fclose(f);
+    }
+    return code;
+}
+
 // Parse a positive integer or exit with a usage error.
 static unsigned num_arg(const char *s, char flag) {
     char *end;
@@ -60,7 +72,7 @@ static unsigned num_arg(const char *s, char flag) {
     unsigned long v = strtoul(s, &end, 10);
     if (errno || *end || !*s || v == 0 || v > 4000000) {
         fprintf(stderr, "nanoterm: -%c: '%s' is not a valid number\n", flag, s);
-        exit(2);
+        exit(finish(2));
     }
     return (unsigned)v;
 }
@@ -72,7 +84,7 @@ static char **argfile_argv(const char *path, char *argv0, int *argc) {
     FILE *f = fopen(path, "rb");
     if (!f) {
         fprintf(stderr, "nanoterm: %s: %s\n", path, strerror(errno));
-        exit(2);
+        exit(finish(2));
     }
     static char buf[8192];
     size_t n = fread(buf, 1, sizeof buf - 1, f);
@@ -96,18 +108,6 @@ static void progress(void *user, int verifying, int page, int pages) {
     fprintf(stderr, "\r[nanoterm] %s %3d%%", verifying ? "verifying" : "writing  ", page * 100 / pages);
     progress_open = page != pages;
     if (!progress_open) fputc('\n', stderr);
-}
-
-// termux-usb -e exits 0 whatever its command returned, so nt reads the real
-// exit code from the file named by NANOTERM_STATUS.
-static int finish(int code) {
-    const char *status = getenv("NANOTERM_STATUS");
-    FILE *f = status && *status ? fopen(status, "w") : NULL;
-    if (f) {
-        fprintf(f, "%d\n", code);
-        fclose(f);
-    }
-    return code;
 }
 
 int main(int argc, char **argv) {
