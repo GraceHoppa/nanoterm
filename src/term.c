@@ -105,7 +105,8 @@ int term_run(port *p, const term_opts *o) {
         if (o->duration > 0) {
             struct timespec now;
             clock_gettime(CLOCK_MONOTONIC, &now);
-            if (now.tv_sec - start.tv_sec >= o->duration) break;
+            long long ns = (now.tv_sec - start.tv_sec) * 1000000000LL + (now.tv_nsec - start.tv_nsec);
+            if (ns >= o->duration * 1000000000LL) break;
         }
         // Poll instead of blocking in fgets(): keeps the loop able to
         // notice stop/duration, and EOF on stdin doesn't end the session
