@@ -61,9 +61,10 @@ int ihex_read(FILE *f, unsigned char *img, int max, char *err, size_t errlen) {
         switch (type) {
         case 0x00: { // data
             unsigned long at = base + (unsigned long)addr;
-            if (at + (unsigned long)count > (unsigned long)max) {
-                snprintf(err, errlen, "sketch too big: needs %lu bytes, the board has %d",
-                         at + (unsigned long)count, max);
+            // Written so it can't wrap: unsigned long is 32 bits on ARM phones.
+            if (at > (unsigned long)max || (unsigned long)count > (unsigned long)max - at) {
+                snprintf(err, errlen, "sketch too big: needs %llu bytes, the board has %d",
+                         (unsigned long long)at + (unsigned)count, max);
                 return -1;
             }
             memcpy(img + at, data, (size_t)count);

@@ -59,6 +59,9 @@ int main(void) {
     CHECK(parse_str(":020000040001F9\n:01000000AB54\n:00000001FF\n") < 0, "type 04 >64K accepted");
     CHECK(contains(err, "too big"), "type 04: message was '%s'", err);
 
+    // Ends past 0xFFFFFFFF: the bounds check must not wrap around on 32-bit.
+    CHECK(parse_str(":02000004FFFFFC\n:02FFFF00AABB9B\n:00000001FF\n") < 0, "wrapping address accepted");
+
     // The with_bootloader.hex that sits next to the right file: must be
     // refused, it includes the bootloader region.
     CHECK(ihex_load("tests/data/Blink.ino.with_bootloader.hex", img, MAX, err, sizeof err) < 0,
