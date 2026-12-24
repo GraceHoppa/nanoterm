@@ -90,10 +90,13 @@ static void trace_sleep(port *p, int ms) {
 // serial_drain_timeout. The wait matters, not just the discarding: optiboot
 // flashes the LED for ~250ms after reset before it reads the UART, which
 // holds only 3 bytes meanwhile, so commands sent sooner overrun it.
+// A sketch that never stops printing is never quiet, hence the upper limit.
 #define DRAIN_QUIET_MS 250
+#define DRAIN_MAX_MS 1000
 static void drain(port *p) {
     unsigned char junk[64];
-    while (p->read(p, junk, sizeof junk, DRAIN_QUIET_MS) > 0) {}
+    long deadline = now_ms() + DRAIN_MAX_MS;
+    while (p->read(p, junk, sizeof junk, DRAIN_QUIET_MS) > 0 && now_ms() < deadline) {}
 }
 
 void board_reset(port *p) {
